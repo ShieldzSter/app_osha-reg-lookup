@@ -1,0 +1,654 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>OSHA Regulation Lookup — Facilities Team</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://unpkg.com/lucide@latest" defer></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            navy: { 50:'#e8edf3', 100:'#c5d0e0', 200:'#9eafc8', 300:'#7790b2', 400:'#4a6a96', 500:'#1b3a5c', 600:'#152e4a', 700:'#0D1B2A', 800:'#0a1520', 900:'#060d15' },
+            gold: { 50:'#fef8ed', 100:'#fdefd3', 200:'#fbe0a8', 300:'#f9d07d', 400:'#F5A623', 500:'#e09415', 600:'#b8790f', 700:'#8f5e0b', 800:'#664307', 900:'#3d2804' }
+          },
+          fontFamily: {
+            sans: ['Calibri', 'sans-serif']
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    :root {
+      --navy: #0D1B2A;
+      --navy-light: #1B3A5C;
+      --navy-mid: #152e4a;
+      --gold: #F5A623;
+      --gold-light: #fbe0a8;
+      --gold-dim: #e09415;
+    }
+    * { box-sizing: border-box; }
+    body { font-family: 'Calibri', sans-serif; margin: 0; background: #f0f2f5; color: #1a1a1a; }
+    .fade-in-up {
+      animation: fadeInUp 0.4s ease-out both;
+    }
+    @keyframes fadeInUp {
+      from { opacity: 0; transform: translateY(18px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .slide-in-right {
+      animation: slideInRight 0.35s ease-out both;
+    }
+    @keyframes slideInRight {
+      from { transform: translateX(100%); }
+      to { transform: translateX(0); }
+    }
+    .slide-in-up {
+      animation: slideInUp 0.35s ease-out both;
+    }
+    @keyframes slideInUp {
+      from { transform: translateY(100%); }
+      to { transform: translateY(0); }
+    }
+    .detail-overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.45); z-index: 90; }
+    .detail-panel {
+      position: fixed; top: 0; right: 0; bottom: 0; width: 580px; max-width: 100vw;
+      background: #fff; z-index: 100; overflow-y: auto; box-shadow: -4px 0 24px rgba(0,0,0,0.18);
+    }
+    @media (max-width: 767px) {
+      .detail-panel { width: 100vw; top: 0; border-radius: 0; }
+    }
+    .tab-btn.active { border-bottom: 3px solid var(--gold); color: var(--navy); font-weight: 700; }
+    .tab-btn { border-bottom: 3px solid transparent; color: #666; padding: 10px 16px; font-size: 14px; cursor: pointer; transition: all 0.2s; white-space: nowrap; }
+    .tab-btn:hover { color: var(--navy); }
+    .search-input:focus { border-color: var(--gold); box-shadow: 0 0 0 3px rgba(245,166,35,0.25); }
+    .category-pill { padding: 6px 16px; border-radius: 999px; font-size: 13px; font-weight: 600; cursor: pointer; white-space: nowrap; border: 2px solid transparent; transition: all 0.2s; }
+    .category-pill.active { background: var(--gold); color: var(--navy); border-color: var(--gold); }
+    .category-pill:not(.active) { background: #e8edf3; color: #4a6a96; }
+    .category-pill:not(.active):hover { background: #c5d0e0; }
+    .reg-card { transition: transform 0.2s, box-shadow 0.2s; cursor: pointer; }
+    .reg-card:hover { transform: translateY(-3px); box-shadow: 0 8px 28px rgba(13,27,42,0.13); }
+    .bookmark-btn { transition: all 0.2s; }
+    .bookmark-btn:hover { transform: scale(1.2); }
+    .checklist-item input[type="checkbox"] { accent-color: var(--gold); width: 18px; height: 18px; cursor: pointer; }
+    .fav-panel { transform: translateX(100%); transition: transform 0.35s ease; }
+    .fav-panel.open { transform: translateX(0); }
+    .quiz-modal { animation: fadeInUp 0.3s ease-out both; }
+    .tooltip-copied {
+      position: absolute; top: -32px; left: 50%; transform: translateX(-50%);
+      background: #178f3b; color: #fff; font-size: 12px; padding: 4px 10px; border-radius: 6px;
+      pointer-events: none; animation: fadeInUp 0.25s ease-out both;
+    }
+    @media print {
+      .no-print { display: none !important; }
+      .reg-card { break-inside: avoid; box-shadow: none !important; border: 1px solid #ccc !important; }
+      #cardsGrid { grid-template-columns: 1fr 1fr !important; }
+      body { background: #fff; }
+      .detail-panel { position: static; width: 100%; box-shadow: none; }
+      .detail-overlay { display: none; }
+    }
+    .penalty-box { background: linear-gradient(135deg, #fff8ed 0%, #fef3d9 100%); border-left: 4px solid var(--gold); }
+  </style>
+</head>
+<body data-id="0" class="min-h-screen flex flex-col">
+  <app-icon data-id="1" hidden data-icon="shield" data-palette="Yellow"></app-icon>
+  <app-disclaimer data-id="2" intent="legal"></app-disclaimer>
+
+  <!-- HEADER -->
+  <header data-id="3" class="no-print w-full" style="background:var(--navy);">
+    <div data-id="4" class="max-w-7xl mx-auto px-4 md:px-6 py-3 flex items-center justify-between gap-3 flex-wrap">
+      <div data-id="5" class="flex items-center gap-3 min-w-0">
+        <i data-id="6" data-lucide="shield" class="w-7 h-7 flex-shrink-0" style="color:var(--gold);"></i>
+        <div data-id="7" class="min-w-0">
+          <h1 data-id="8" class="font-bold leading-tight truncate" style="color:var(--gold);font-size:22px;">OSHA Regulation Lookup</h1>
+          <p data-id="9" class="text-xs md:text-sm opacity-80 text-white leading-tight truncate">Facilities Team Quick Reference · 29 CFR 1910 · 1926 · 1904 · NFPA</p>
+        </div>
+      </div>
+      <div data-id="10" class="flex items-center gap-2 flex-shrink-0">
+        <button data-id="11" id="favHeaderBtn" class="flex items-center gap-1.5 px-3 py-1.5 rounded-full text-sm font-semibold" style="background:rgba(245,166,35,0.15);color:var(--gold);">
+          <i data-id="12" data-lucide="star" class="w-4 h-4"></i>
+          <span data-id="13">Favorites (<span data-id="14" id="favCount">0</span>)</span>
+        </button>
+        <button data-id="15" id="printBtn" class="flex items-center gap-1.5 px-3 py-1.5 rounded-full text-sm font-semibold" style="background:rgba(245,166,35,0.15);color:var(--gold);">
+          <i data-id="16" data-lucide="printer" class="w-4 h-4"></i><span data-id="17" class="hidden sm:inline">Print</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- MAIN CONTENT -->
+  <main data-id="18" class="flex-1 max-w-7xl mx-auto w-full px-4 md:px-6 py-6">
+    <!-- SEARCH -->
+    <div data-id="19" class="max-w-2xl mx-auto mb-5">
+      <div data-id="20" class="relative">
+        <i data-id="21" data-lucide="search" class="w-5 h-5 absolute left-4 top-1/2 -translate-y-1/2 text-gray-400 pointer-events-none"></i>
+        <input data-id="22" id="searchInput" type="text" placeholder="Search by CFR number, keyword, or topic..." class="search-input w-full pl-12 pr-4 py-3.5 rounded-xl border-2 border-gray-200 text-base outline-none transition-all bg-white" />
+      </div>
+    </div>
+
+    <!-- CATEGORY PILLS -->
+    <div data-id="23" class="mb-5 overflow-x-auto no-print" id="pillsRow">
+      <div data-id="24" class="flex gap-2 pb-2 min-w-max px-1" id="categoryPills"></div>
+    </div>
+
+    <!-- RESULTS COUNT -->
+    <p data-id="25" id="resultsCount" class="text-sm font-semibold mb-4" style="color:var(--navy-light);"></p>
+
+    <!-- CARDS GRID -->
+    <div data-id="26" id="cardsGrid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5"></div>
+
+    <!-- NO RESULTS -->
+    <div data-id="27" id="noResults" class="hidden text-center py-16">
+      <i data-id="28" data-lucide="search-x" class="w-16 h-16 mx-auto mb-4 text-gray-300"></i>
+      <h3 data-id="29" class="text-xl font-bold mb-2" style="color:var(--navy);">No Regulations Found</h3>
+      <p data-id="30" class="text-gray-500 text-sm max-w-md mx-auto">Try adjusting your search terms or selecting a different category filter. You can search by CFR number (e.g. "1910.147"), keyword, or topic.</p>
+    </div>
+  </main>
+
+  <!-- QUIZ BUTTON -->
+  <button data-id="31" id="quizBtn" class="no-print fixed bottom-6 right-6 z-50 flex items-center gap-2 px-5 py-3 rounded-full shadow-lg font-bold text-base" style="background:var(--gold);color:var(--navy);md:bottom-6;" title="Knowledge Check">
+    <i data-id="32" data-lucide="brain" class="w-5 h-5"></i> Quiz Me
+  </button>
+
+  <!-- FAVORITES PANEL -->
+  <div data-id="33" id="favOverlay" class="hidden fixed inset-0 bg-black/40 z-90 no-print" style="z-index:95;"></div>
+  <div data-id="34" id="favPanel" class="fav-panel fixed top-0 right-0 bottom-0 w-full max-w-md bg-white shadow-2xl z-100 overflow-y-auto no-print" style="z-index:100;">
+    <div data-id="35" class="sticky top-0 bg-white border-b px-5 py-4 flex items-center justify-between" style="border-color:#e5e7eb;">
+      <h2 data-id="36" class="text-lg font-bold flex items-center gap-2" style="color:var(--navy);"><i data-id="37" data-lucide="star" class="w-5 h-5" style="color:var(--gold);"></i> Favorites</h2>
+      <div data-id="38" class="flex items-center gap-3">
+        <button data-id="39" id="clearFavsBtn" class="text-xs font-semibold px-3 py-1 rounded-lg bg-red-50 text-red-600 hover:bg-red-100">Clear All</button>
+        <button data-id="40" id="closeFavPanel" class="p-1"><i data-id="41" data-lucide="x" class="w-5 h-5 text-gray-500"></i></button>
+      </div>
+    </div>
+    <div data-id="42" id="favList" class="p-5 space-y-3"></div>
+  </div>
+
+  <!-- DETAIL PANEL (injected by JS) -->
+  <div data-id="43" id="detailContainer"></div>
+
+  <!-- QUIZ MODAL -->
+  <div data-id="44" id="quizOverlay" class="hidden fixed inset-0 bg-black/50 z-100 flex items-center justify-center p-4 no-print" style="z-index:110;">
+    <div data-id="45" id="quizModal" class="quiz-modal bg-white rounded-2xl shadow-2xl w-full max-w-lg max-h-[90vh] overflow-y-auto"></div>
+  </div>
+
+  <!-- FOOTER -->
+  <footer data-id="46" class="text-center py-6 px-4 mt-auto" style="background:var(--navy);color:rgba(255,255,255,0.65);">
+    <p data-id="47" class="text-xs leading-relaxed">Facilities Safety Program Office · Rev. 1.0 — June 2026<br data-id="48">Based on eCFR Title 29 &amp; NFPA Codes · Always verify with current eCFR at ecfr.gov</p>
+    <p data-id="49" class="text-xs mt-2 opacity-60">Made by Copilot</p>
+  </footer>
+
+  <script>
+  // === DATA ===
+  const regulations=[{id:"1910.22",citation:"29 CFR 1910.22",title:"General Requirements — Walking-Working Surfaces",category:"Walking & Working Surfaces",categoryColor:"#1F3864",description:"Establishes baseline housekeeping, maintenance, and load-rating requirements for all walking and working surfaces.",penalty:"$16,550",lastUpdated:"January 17, 2017",summary:["All floors, walkways, stairs, and work surfaces must be kept clean, dry, and free of hazards at all times.","Surfaces must be able to support the maximum load they may carry — load ratings must be posted where required.","Aisles and passageways must be clearly marked and kept unobstructed at all times.","Drainage or dry-standing platforms must be provided wherever wet processes are used.","Any hole or opening in a floor must be guarded by a railing, cover, or equivalent protection.","Covers over holes must be secured and capable of supporting twice the maximum load likely to be imposed.","Employers must repair or replace damaged walking surfaces promptly — deferred maintenance is a citation risk."],officialText:"§1910.22(a) Surface conditions. The employer must ensure: (1) All places of employment, passageways, storerooms, service rooms, and walking-working surfaces are kept in a clean, orderly, and sanitary condition. (2) The floor of every workroom is maintained in a clean and, to the extent feasible, dry condition. (3) Adequate drainage is provided and maintained where wet processes are used. (4) Walking-working surfaces are maintained free of hazards such as sharp or protruding objects, loose boards, corrosion, leaks, spills, snow, and ice.\n\n§1910.22(b) Loads. The employer must ensure that each walking-working surface can support the maximum intended load for that surface.\n\n§1910.22(c) Access and egress. The employer must provide, and ensure each employee uses, a safe means of access and egress to and from walking-working surfaces.\n\n§1910.22(d) Inspection, maintenance, and repair. The employer must ensure that walking-working surfaces are inspected, regularly and as necessary, and maintained in a safe condition.",employerDuties:["Maintain all floors, aisles, and surfaces clean, dry, and free of hazards","Ensure surfaces are rated and capable of supporting intended loads","Post load ratings where required","Provide adequate drainage for wet processes","Guard all floor holes and openings with covers or railings","Inspect and repair damaged surfaces promptly","Mark and keep clear all aisles and egress routes"],employeeRights:["Right to work on surfaces free from slip, trip, and fall hazards","Right to report unsafe surface conditions without retaliation","Right to safe means of access and egress at all times"],compliance:["Conduct weekly housekeeping inspections of all work areas","Post load-rating signs near heavy storage areas","Install floor drain covers and anti-slip matting in wet areas","Mark all aisles with yellow paint or tape — minimum 28\" wide","Inspect all floor covers/grates quarterly and replace damaged ones","Document all surface repairs in your CMMS work order system","Add surface condition checks to new-employee orientation"],related:["1910.23","1910.28","1910.29","1910.132"],penaltyDetail:{serious:"$16,550",willful:"$165,514",repeat:"$165,514",other:"$16,550"}},{id:"1910.23",citation:"29 CFR 1910.23",title:"Ladders",category:"Walking & Working Surfaces",categoryColor:"#1F3864",description:"Covers design, construction, use, inspection, and maintenance requirements for portable and fixed ladders.",penalty:"$16,550",lastUpdated:"January 17, 2017",summary:["Ladders must be inspected before each use for visible defects — cracked rails, broken rungs, loose hardware.","Portable ladders must extend at least 3 feet above the landing surface when used for access to an elevated level.","The proper angle for portable ladders is 4:1 — for every 4 feet of height, the base moves 1 foot out.","Three points of contact must be maintained at all times when climbing (two hands and one foot, or two feet and one hand).","Ladders must never be used as a horizontal walkway, scaffold, or in a horizontal position.","Defective ladders must be immediately tagged 'Do Not Use' and removed from service.","Fixed ladders over 24 feet must have a cage, ladder safety system, or personal fall arrest system."],officialText:"§1910.23(b) Non-self-supporting and self-supporting portable ladders. (1) Rungs, cleats, and steps of portable ladders must be parallel, level, and uniformly spaced when the ladder is in position for use. (2) Rungs, cleats, and steps of step stools must be parallel, level, and uniformly spaced when in use.\n\n§1910.23(c)(1) Portable ladders used to gain access to an upper landing surface must extend at least 3 feet above the upper landing surface, or, where this is not possible, be secured at its top to a rigid support and have a grasping device (such as a grasp bar) to assist employees in mounting and dismounting the ladder.\n\n§1910.23(b)(9) Ladders must not be loaded beyond their maximum intended load nor beyond their manufacturer's rated capacity.",employerDuties:["Provide ladders that meet ANSI and OSHA standards for the task","Ensure ladders are inspected before each use by the user","Remove and tag defective ladders immediately","Train all employees on safe ladder use before first use","Ensure fixed ladders over 24 ft have fall protection systems","Maintain a ladder inspection log"],employeeRights:["Right to refuse to use a defective or unsafe ladder","Right to ladder safety training before use","Right to report unsafe ladder conditions without retaliation"],compliance:["Inspect all ladders before each use — check rails, rungs, and feet","Tag and remove any defective ladder immediately","Train all staff on the 4:1 angle rule and 3-point contact rule","Ensure all portable ladders extend 3 ft above landing surfaces","Conduct quarterly ladder inventory and condition audit","Store ladders horizontally or on designated wall mounts","Document ladder inspections in the facility CMMS"],related:["1910.22","1910.28","1910.29"],penaltyDetail:{serious:"$16,550",willful:"$165,514",repeat:"$165,514",other:"$16,550"}},{id:"1910.28",citation:"29 CFR 1910.28",title:"Duty to Have Fall Protection",category:"Walking & Working Surfaces",categoryColor:"#1F3864",description:"Requires employers to provide fall protection for workers exposed to falls of 4 feet or more in general industry settings.",penalty:"$16,550",lastUpdated:"January 17, 2017",summary:["Employers must protect workers from fall hazards at 4 feet or more above a lower level in general industry.","Protection methods include: guardrail systems, safety net systems, or personal fall arrest systems (PFAS).","Unprotected sides, edges, and floor holes must be guarded whenever workers could be exposed.","Covers over floor holes must be secured, marked, and capable of supporting loads placed on them.","Rooftop work requires fall protection at 6 feet or more above the lower level.","Employers may choose from multiple acceptable fall protection methods based on conditions.","Hoist areas, dangerous equipment, and wall openings have specific additional requirements."],officialText:"§1910.28(b)(1) General industry. The employer must ensure that each employee on a walking-working surface with an unprotected side or edge that is 4 feet or more above a lower level is protected from falling by one or more of the following: (i) Guardrail systems; (ii) Safety net systems; (iii) Personal fall protection systems.\n\n§1910.28(b)(3) Holes. The employer must ensure that each employee is protected from falling through any hole (including skylights) that is 4 feet or more above a lower level by one or more of the following: (i) Personal fall protection systems; (ii) Covers.",employerDuties:["Provide fall protection at 4 ft or more above lower levels","Install and maintain guardrail systems where required","Ensure floor hole covers are secured and load-rated","Provide personal fall arrest systems for rooftop and elevated work","Inspect all fall protection equipment before each use","Train workers on fall hazards and protection methods"],employeeRights:["Right to fall protection whenever exposed to falls of 4 feet or more","Right to training on fall hazards and protective equipment","Right to refuse work at heights without required fall protection"],compliance:["Audit all elevated work areas — identify any unguarded edges at 4 ft+","Install standard guardrails: 42-inch top rail, 21-inch mid-rail, 4-inch toe board","Secure all floor hole covers with screws or clips — label 'HOLE COVER'","Issue and inspect full-body harnesses for all rooftop work","Schedule fall protection refresher training annually","Conduct pre-task fall hazard assessments before any elevated work"],related:["1910.29","1910.132","1926.502"],penaltyDetail:{serious:"$16,550",willful:"$165,514",repeat:"$165,514",other:"$16,550"}},{id:"1910.132",citation:"29 CFR 1910.132",title:"Personal Protective Equipment — General Requirements",category:"Personal Protective Equipment",categoryColor:"#7B241C",description:"Requires employers to assess workplace hazards, provide appropriate PPE at no cost, and train employees on its use.",penalty:"$16,550",lastUpdated:"January 17, 2017",summary:["Employers MUST conduct a written hazard assessment to identify what PPE is required for each task.","PPE must be provided, used, and maintained in sanitary and reliable condition at all times.","Employers must pay for all required PPE — employees cannot be charged for OSHA-required protective equipment.","PPE alone is never the first control — it is the last resort after engineering and administrative controls.","Employees must be trained on what PPE is required, how to put it on, take it off, adjust, and wear it correctly.","Training must be documented; employees must demonstrate understanding before working in hazardous areas.","Defective or damaged PPE must be removed from service immediately."],officialText:"§1910.132(a) Application. Protective equipment, including personal protective equipment for eyes, face, head, and extremities, protective clothing, respiratory devices, and protective shields and barriers, shall be provided, used, and maintained in a sanitary and reliable condition wherever it is necessary by reason of hazards of processes or environment, chemical hazards, radiological hazards, or mechanical irritants encountered in a manner capable of causing injury or impairment.\n\n§1910.132(d) Hazard assessment and equipment selection. (1) The employer shall assess the workplace to determine if hazards are present, or are likely to be present, which necessitate the use of personal protective equipment (PPE).\n\n§1910.132(h) Payment for protective equipment. Except as provided in paragraphs (h)(2) through (h)(6) of this section, the protective equipment required by this part shall be provided by the employer at no cost to employees.",employerDuties:["Perform and document a written PPE hazard assessment for each job task","Provide required PPE at no cost to employees","Ensure PPE fits properly — one-size-fits-all is not compliant","Train employees on PPE requirements before they begin work","Replace worn or damaged PPE promptly","Certify the hazard assessment in writing with date and signature"],employeeRights:["Right to receive required PPE at no personal cost","Right to properly fitting PPE","Right to PPE training in a language and vocabulary they understand","Right to replace worn or damaged PPE without penalty"],compliance:["Complete a written PPE hazard assessment for every job classification","Certify the assessment with supervisor signature and date","Issue task-specific PPE kits — electrical, chemical, height, general","Conduct PPE fit checks for all new hires during orientation","Establish a PPE replacement request process (no paperwork barriers)","Inspect all PPE quarterly and retire expired/damaged items","Document all PPE training in your LMS with completion dates"],related:["1910.133","1910.134","1910.135","1910.136","1910.138"],penaltyDetail:{serious:"$16,550",willful:"$165,514",repeat:"$165,514",other:"$16,550"}},{id:"1910.134",citation:"29 CFR 1910.134",title:"Respiratory Protection",category:"Personal Protective Equipment",categoryColor:"#7B241C",description:"Requires a written respiratory protection program when respirators are necessary or used voluntarily.",penalty:"$16,550",lastUpdated:"October 5, 1998",summary:["If any employee wears a respirator — even voluntarily — the employer must have a written respiratory protection program.","Employees must be medically cleared before wearing a respirator; a physician or licensed healthcare professional must evaluate them.","Fit testing is required annually for any tight-fitting respirator (N95, half-face, full-face).","Respirators must be selected based on the specific hazard and exposure level present.","Training must cover when to use a respirator, how to inspect it, put it on, check the seal, and maintain it.","Respirators must be cleaned, stored, and inspected regularly — never share without cleaning first.","A designated program administrator must be assigned in writing."],officialText:"§1910.134(a)(2) A respirator shall be provided to each employee when such equipment is necessary to protect the health of such employee. The employer shall provide the respirators which are applicable and suitable for the purpose intended. The employer shall be responsible for the establishment and maintenance of a respiratory protection program, which shall include the requirements outlined in paragraph (c) of this section.\n\n§1910.134(e)(1) Before an employee may be required to use any respirator with a negative or positive pressure tight-fitting facepiece, the employee shall be medically evaluated to determine the employee's ability to use a respirator.",employerDuties:["Establish and maintain a written respiratory protection program","Designate a program administrator","Conduct medical evaluations before employees use respirators","Provide annual fit testing for tight-fitting respirators","Select appropriate respirators for specific chemical or air hazards","Train employees on respirator use, care, and limitations","Establish procedures for cleaning, disinfecting, and storing respirators"],employeeRights:["Right to medical evaluation before being required to wear a respirator","Right to annual fit testing","Right to a clean, properly fitting respirator","Right to voluntarily use a filtering facepiece with employer-provided Appendix D information"],compliance:["Draft and adopt a written Respiratory Protection Program (RPP)","Appoint a designated program administrator","Conduct medical evaluations via PLHCP questionnaire before respirator use","Perform annual quantitative or qualitative fit tests — document results","Select NIOSH-approved respirators matched to identified air hazards","Establish a storage area for clean respirators (away from chemicals)","Train all respirator users annually — document in LMS"],related:["1910.132","1910.1200"],penaltyDetail:{serious:"$16,550",willful:"$165,514",repeat:"$165,514",other:"$16,550"}},{id:"1910.333",citation:"29 CFR 1910.333",title:"Electrical — Selection and Use of Work Practices",category:"Electrical Safety",categoryColor:"#7D6608",description:"Sets requirements for safe work practices when working on or near electrical equipment and energized parts.",penalty:"$16,550",lastUpdated:"February 14, 2007",summary:["Employees must work on de-energized equipment whenever possible — energized work requires special justification.","Lockout/Tagout (LOTO) must be used to de-energize equipment before any electrical maintenance work.","Only qualified persons (trained and authorized) may work on or near exposed energized parts.","Unqualified persons must stay at least 10 feet away from overhead power lines up to 50kV.","Rubber insulating gloves, mats, and blankets must be used by qualified persons working on energized circuits.","Never reach blindly into panels, junction boxes, or conduit — inspect first.","Arc flash hazard assessment must precede any work on energized electrical equipment."],officialText:"§1910.333(a) General. Safety-related work practices shall be employed to prevent electric shock or other injuries resulting from either direct or indirect electrical contacts, when work is performed near or on equipment or circuits which are or may be energized. The specific safety-related work practices shall be consistent with the nature and extent of the associated electrical hazards.\n\n§1910.333(a)(1) De-energized parts. Live parts to which an employee may be exposed shall be de-energized before the employee works on or near them, unless the employer can demonstrate that de-energizing introduces additional or increased hazards or is infeasible due to equipment design or operational limitations.",employerDuties:["Ensure only qualified persons work on energized electrical equipment","Implement and enforce LOTO procedures for all electrical maintenance","Provide appropriate insulated PPE for electrical work","Conduct arc flash hazard analysis for electrical panels","Label all electrical panels and breakers clearly","Train qualified and unqualified workers on their respective boundaries"],employeeRights:["Right to work on de-energized equipment whenever feasible","Right to appropriate insulating PPE before electrical work","Right to refuse unsafe electrical work without proper protection"],compliance:["Audit all electrical panels — ensure labeling and breaker identification","Establish an arc flash hazard analysis for all electrical equipment","Enforce LOTO procedures (29 CFR 1910.147) for all electrical maintenance","Issue arc-rated PPE to all electrically qualified workers","Post approach boundaries on all electrical panels","Train all maintenance staff on qualified vs. unqualified worker rules","Document all energized work permits in writing"],related:["1910.147","1910.303","1910.334","1910.335"],penaltyDetail:{serious:"$16,550",willful:"$165,514",repeat:"$165,514",other:"$16,550"}},{id:"1910.1200",citation:"29 CFR 1910.1200",title:"Hazard Communication (HazCom) — GHS",category:"Hazard Communication",categoryColor:"#E67E22",description:"Requires chemical manufacturers and employers to communicate chemical hazards via SDS, labels, and employee training (GHS-aligned).",penalty:"$16,550",lastUpdated:"July 19, 2024",summary:["Every chemical in the workplace must have a Safety Data Sheet (SDS) — in English and accessible to all workers during every shift.","All chemical containers must be properly labeled with the product identifier, signal word, pictograms, hazard statements, and supplier info.","Employers must maintain a complete written hazard communication program that is available to all employees.","Employees must receive HazCom training before they are first exposed to a chemical and when new hazards are introduced.","Training must cover how to read SDS sheets, what GHS pictograms mean, and what to do in a chemical emergency.","The 2024 update (HazCom 2024) added new categories for aerosols, flammable gases, and non-alcohol desensitized explosives.","Contractors and their employees working on your site must receive HazCom information about chemicals they may be exposed to."],officialText:"§1910.1200(b)(1) This section requires chemical manufacturers or importers to classify the hazards of chemicals which they produce or import, and all employers to provide information to their employees about the hazardous chemicals to which they are exposed, by means of a hazard communication program, labels and other forms of warning, safety data sheets, and information and training.\n\n§1910.1200(g) Safety data sheets. Chemical manufacturers and importers shall obtain or develop a safety data sheet for each hazardous chemical they produce or import. Employers shall have a safety data sheet in the workplace for each hazardous chemical which they use.",employerDuties:["Develop and maintain a written Hazard Communication Program","Maintain an SDS for every chemical used in the workplace","Ensure SDS sheets are accessible to all workers on all shifts","Ensure all chemical containers are properly GHS-labeled","Train employees before first exposure to any chemical","Inform contractors about chemicals they may encounter on-site","Keep a current chemical inventory list"],employeeRights:["Right to access SDS sheets for any chemical in the workplace","Right to HazCom training before working with or near chemicals","Right to information about chemical hazards in a language they understand","Right to know the identity of any chemical they are exposed to"],compliance:["Conduct a complete chemical inventory of all products on-site","Obtain and file an SDS for every chemical — store in accessible binder or digital system","Inspect all containers monthly — replace faded or missing GHS labels","Write and adopt a Hazard Communication Program document","Deliver HazCom training to all new hires before they begin work","Provide GHS pictogram reference card to all workers","Update training and SDS files when new chemicals are introduced"],related:["1910.132","1910.134","1910.120"],penaltyDetail:{serious:"$16,550",willful:"$165,514",repeat:"$165,514",other:"$16,550"}},{id:"1910.147",citation:"29 CFR 1910.147",title:"Control of Hazardous Energy (Lockout/Tagout — LOTO)",category:"Equipment & Machinery",categoryColor:"#117A65",description:"Requires procedures to control hazardous energy during service and maintenance of machines to prevent unexpected startup.",penalty:"$16,550",lastUpdated:"September 1, 1989",summary:["LOTO is required whenever a worker must place any part of their body where unexpected machine startup or energy release could cause injury.","Every machine must have a documented, machine-specific LOTO procedure posted at the point of use.","Energy sources include: electrical, hydraulic, pneumatic, chemical, thermal, mechanical, and gravitational.","Before servicing, ALL energy sources must be isolated, and lockout devices applied so the machine cannot be re-energized.","Each worker performing maintenance must apply their own personal lock — one lock per person, always.","The machine must be verified as de-energized (tried out) after lockout is applied before work begins.","Authorized employees perform LOTO; affected employees (operators) must be notified whenever LOTO is applied."],officialText:"§1910.147(a)(1)(i) This standard covers the servicing and maintenance of machines and equipment in which the unexpected energization or start up of the machines or equipment, or release of stored energy, could harm employees.\n\n§1910.147(c)(4)(i) Procedures. The employer shall develop, document, and utilize procedures for the control of potentially hazardous energy when employees are engaged in the activities covered by this section.\n\n§1910.147(d) Sequence of lockout or tagout system procedure. (1) Notify all affected employees that servicing or maintenance is required on a machine or equipment and that the machine or equipment must be shut down and locked out or tagged out to perform the servicing or maintenance.",employerDuties:["Develop machine-specific LOTO procedures for every piece of equipment","Post LOTO procedures at the point of use for each machine","Provide lockout hardware: padlocks, hasps, tags, lockout stations","Train authorized and affected employees — recertify annually","Conduct periodic LOTO audits (at least annually per the standard)","Ensure only authorized employees apply and remove lockout devices"],employeeRights:["Right to have individual personal padlocks for LOTO — one lock per person","Right to LOTO training before performing any servicing or maintenance","Right to be notified when LOTO is applied to equipment they operate","Right to verify de-energization before beginning work"],compliance:["Inventory all machines and equipment requiring LOTO procedures","Write and post machine-specific LOTO procedures at each machine","Issue personal padlocks and hasp kits to all authorized employees","Set up LOTO stations near high-hazard equipment","Deliver initial LOTO training and document in LMS","Conduct annual LOTO audits — observe employees performing procedures","Track and correct any deviations found in audits immediately"],related:["1910.333","1910.212","1910.303"],penaltyDetail:{serious:"$16,550",willful:"$165,514",repeat:"$165,514",other:"$16,550"}},{id:"1910.178",citation:"29 CFR 1910.178",title:"Powered Industrial Trucks (Forklifts)",category:"Equipment & Machinery",categoryColor:"#117A65",description:"Covers design, maintenance, and safe use of forklifts and other powered industrial trucks in the workplace.",penalty:"$16,550",lastUpdated:"December 1, 1999",summary:["Every forklift operator must be trained and evaluated by a qualified trainer before operating any powered industrial truck.","Forklift operator certification must be refreshed every 3 years — or sooner if an operator is observed operating unsafely.","Pre-shift inspections are required before every use — check fluid levels, forks, tires, lights, horn, and safety devices.","Speed limits apply in facilities: travel at a safe speed for conditions, and slow to a walking pace at intersections.","Forklifts must never be used to elevate workers unless an approved work platform with fall protection is used.","Pedestrians always have the right of way — operators must yield and make eye contact before proceeding.","Defective forklifts must be taken out of service immediately and tagged until repaired."],officialText:"§1910.178(l)(1)(i) The employer shall ensure that each powered industrial truck operator is competent to operate a powered industrial truck safely, as demonstrated by the successful completion of the training and evaluation specified in this paragraph.\n\n§1910.178(q)(1) If at any time a powered industrial truck is found to be in need of repair, defective, or in any way unsafe, the truck shall be taken out of service until it has been restored to safe operating condition.\n\n§1910.178(l)(4)(iii) Refresher training and an evaluation must be conducted as required by paragraph (l)(4)(i) when the operator is observed to have operated the truck in an unsafe manner.",employerDuties:["Ensure all operators are trained and evaluated before operating a forklift","Recertify all operators every 3 years (or sooner for unsafe behavior)","Establish and enforce pre-shift inspection requirements","Designate pedestrian walkways and forklift traffic lanes in facilities","Ensure defective forklifts are removed from service immediately","Provide approved work platforms with guardrails for elevated work"],employeeRights:["Right to training and evaluation before operating any powered industrial truck","Right to refuse to operate a defective or unsafe forklift","Right to report unsafe forklift conditions without retaliation"],compliance:["Audit current operator certifications — identify anyone overdue for recert","Implement daily pre-shift inspection checklists for all forklifts","Paint pedestrian lanes and forklift travel lanes on facility floors","Install mirrors at all blind corners in warehouse areas","Post speed limit signs throughout the facility","Maintain forklift maintenance logs in CMMS","Conduct annual forklift safety refresher for all operators"],related:["1910.147","1910.212","1910.132"],penaltyDetail:{serious:"$16,550",willful:"$165,514",repeat:"$165,514",other:"$16,550"}},{id:"1910.38",citation:"29 CFR 1910.38",title:"Emergency Action Plans (EAP)",category:"Emergency Preparedness",categoryColor:"#C0392B",description:"Requires employers with 10 or more employees to have a written Emergency Action Plan covering evacuation and other emergency procedures.",penalty:"$16,550",lastUpdated:"November 18, 2008",summary:["Any employer with 10 or more employees must have a written Emergency Action Plan (EAP) readily accessible to all employees.","The EAP must cover: evacuation procedures, escape routes, employee accounting after evacuation, and emergency contacts.","Employers with fewer than 10 employees may communicate the plan orally — but a written plan is best practice.","Designated employees must be assigned to assist in safe and orderly evacuation of all workers.","The plan must address procedures for employees who remain to shut down critical operations before evacuating.","Employees must be trained on the EAP before they are first assigned to a job and whenever the plan changes.","Emergency drills must be conducted to ensure employees know evacuation routes and assembly points."],officialText:"§1910.38(a) Application. An employer must have an emergency action plan whenever an OSHA standard in this part requires one. The requirements in this section apply to each such emergency action plan.\n\n§1910.38(c) Elements. An emergency action plan must include at a minimum: (1) Procedures for reporting a fire or other emergency; (2) Procedures for emergency evacuation, including type of evacuation and exit route assignments; (3) Procedures to be followed by employees who remain to operate critical plant operations before they evacuate; (4) Procedures to account for all employees after evacuation; (5) Procedures to be followed by employees performing rescue or medical duties; (6) The name or job title of every employee who may be contacted by employees who need more information about the plan or an explanation of their duties under the plan.",employerDuties:["Develop and maintain a written Emergency Action Plan (if 10+ employees)","Post evacuation routes and maps at key locations throughout the facility","Designate and train emergency wardens for each area of the facility","Establish a system to account for all employees after evacuation","Conduct emergency drills at least twice per year","Update the EAP whenever facility layout or procedures change","Ensure employees with disabilities have evacuation assistance plans"],employeeRights:["Right to review the written EAP at any time","Right to EAP training before starting work","Right to know the name of the designated emergency contact for their area","Right to evacuation assistance if they have a mobility impairment"],compliance:["Draft or update the written Emergency Action Plan","Post evacuation maps at all exits and common areas","Designate floor wardens for each building zone","Establish primary and secondary evacuation assembly points","Conduct 2 full building evacuation drills per year — document results","Maintain an emergency contact list posted at reception and each floor","Review and update the EAP annually or when the facility changes"],related:["1910.39","1910.151","1910.157"],penaltyDetail:{serious:"$16,550",willful:"$165,514",repeat:"$165,514",other:"$16,550"}},{id:"1910.151",citation:"29 CFR 1910.151",title:"Medical Services and First Aid",category:"Emergency Preparedness",categoryColor:"#C0392B",description:"Requires employers to ensure prompt medical attention for injured workers and provide first aid supplies where clinics are not nearby.",penalty:"$16,550",lastUpdated:"January 17, 2017",summary:["Employers must ensure that medical personnel are available for advice and consultation on health matters.","Where no infirmary, clinic, or hospital is near the workplace, trained first aid responders must be present on every shift.","First aid supplies must be readily accessible and maintained in adequate quantity at all times.","AEDs (Automated External Defibrillators) are strongly recommended in facilities and required by some state plans.","Facilities using hazardous chemicals must have suitable facilities for quick drenching and flushing of eyes and body (eyewash stations).","Eyewash stations must be within 10 seconds travel from any area where corrosive chemicals are used.","First aid training must be documented for all designated first aid responders."],officialText:"§1910.151(a) The employer shall ensure the ready availability of medical personnel for advice and consultation on matters of plant health.\n\n§1910.151(b) In the absence of an infirmary, clinic, or hospital in near proximity to the workplace which is used for the treatment of all injured employees, a person or persons shall be adequately trained to render first aid. Adequate first aid supplies shall be readily available.\n\n§1910.151(c) Where the eyes or body of any person may be exposed to injurious corrosive materials, suitable facilities for quick drenching or flushing of the eyes and body shall be provided within the work area for immediate emergency use.",employerDuties:["Ensure medical personnel are available for consultation","Provide trained first aid responders on every shift if no clinic is nearby","Maintain adequately stocked first aid kits throughout the facility","Install eyewash stations within 10 seconds of any corrosive chemical use area","Test and inspect eyewash stations weekly — document inspections","Consider AED placement throughout the facility with trained users"],employeeRights:["Right to prompt medical attention for any work-related injury or illness","Right to access first aid supplies at all times during the shift","Right to use eyewash stations immediately in a chemical exposure emergency"],compliance:["Map all first aid kit locations — inspect and restock monthly","Designate at least one first aid/CPR/AED certified responder per shift","Install eyewash stations in all chemical storage and use areas","Test eyewash stations weekly — log results in maintenance records","Mount AEDs in central locations with clear signage","Train all safety wardens in first aid, CPR, and AED use","Document all first aid responder certifications in the LMS"],related:["1910.38","1910.1200","1910.157"],penaltyDetail:{serious:"$16,550",willful:"$165,514",repeat:"$165,514",other:"$16,550"}},{id:"1910.157",citation:"29 CFR 1910.157",title:"Portable Fire Extinguishers",category:"Fire Safety",categoryColor:"#B03A2E",description:"Covers the placement, inspection, maintenance, and employee training requirements for portable fire extinguishers.",penalty:"$16,550",lastUpdated:"January 17, 2017",summary:["Portable fire extinguishers must be provided, maintained, and available for employee use — or employees must be trained to evacuate.","If employees are expected to use extinguishers, they must receive hands-on training annually.","Extinguishers must be inspected monthly (visually) and maintained annually by a certified professional.","Travel distance to reach a fire extinguisher must not exceed 75 feet for Class A hazards, 50 feet for Class B.","Extinguishers must be mounted at the proper height and clearly visible — not blocked by equipment or materials.","Any extinguisher that has been used — even partially — must be recharged or replaced immediately.","Hydrostatic testing is required at specific intervals (5–12 years depending on type)."],officialText:"§1910.157(c)(1) The employer shall provide portable fire extinguishers and shall mount, locate and identify them so that they are readily accessible to employees without subjecting the employees to possible injury.\n\n§1910.157(e)(1) The employer shall be responsible for the inspection, maintenance and testing of all portable fire extinguishers in the workplace. (2) Portable extinguishers or hose used in lieu thereof under paragraph (c) of this section shall be visually inspected monthly.\n\n§1910.157(g)(1) Where the employer has provided portable fire extinguishers for employee use in the workplace, the employer shall also provide an educational program to familiarize employees with the general principles of fire extinguisher use and the hazards involved with incipient stage fire fighting.",employerDuties:["Provide appropriate fire extinguishers for the fire hazards present","Mount extinguishers at proper heights and ensure they are visible and accessible","Conduct monthly visual inspections — document on extinguisher tag","Arrange annual professional maintenance and certification","Provide annual hands-on extinguisher training if employees may use them","Immediately replace or recharge any discharged extinguisher","Ensure travel distance to extinguishers meets OSHA requirements"],employeeRights:["Right to annual fire extinguisher training if expected to use one","Right to be informed about the option to evacuate rather than fight fires","Right to a safe workplace with adequate fire suppression equipment"],compliance:["Map all extinguisher locations — ensure max 75 ft travel distance (Class A)","Conduct monthly visual inspections — check pressure gauge and tamper seal","Schedule annual professional extinguisher service with certified vendor","Deliver annual PASS technique training to all staff (Pull, Aim, Squeeze, Sweep)","Replace or recharge any used extinguisher same day","Ensure extinguishers are unobstructed and clearly signed","Document all inspections, maintenance, and training in facility records"],related:["1910.38","1910.39","1910.151"],penaltyDetail:{serious:"$16,550",willful:"$165,514",repeat:"$165,514",other:"$16,550"}},{id:"1904.39",citation:"29 CFR 1904.39",title:"Reporting Fatalities, Hospitalizations, Amputations & Eye Loss",category:"Recordkeeping",categoryColor:"#6C3483",description:"Requires employers to report severe work-related injuries and fatalities to OSHA within strict time limits.",penalty:"$16,550",lastUpdated:"January 1, 2024",summary:["Any work-related fatality must be reported to OSHA within 8 hours — no exceptions.","Any in-patient hospitalization, amputation, or loss of an eye must be reported within 24 hours.","Reports can be made by calling 1-800-321-OSHA or reporting online at osha.gov.","The employer must report even if the injury did not happen on the employer's premises, as long as it was work-related.","Motor vehicle accidents on public streets are exempt unless they occur in a construction zone.","Heart attacks on the job must be reported if work caused or contributed to the attack.","Failure to report is itself a separate OSHA citation — on top of any citation for the underlying hazard."],officialText:"§1904.39(a)(1) Within eight (8) hours after the death of any employee as a result of a work-related incident, you must report the fatality to the Occupational Safety and Health Administration (OSHA), U.S. Department of Labor.\n\n§1904.39(a)(2) Within twenty-four (24) hours after the in-patient hospitalization of one or more employees or an employee's amputation or an employee's loss of an eye, as a result of a work-related incident, you must report the in-patient hospitalization, amputation, or loss of an eye to OSHA.",employerDuties:["Report any work-related fatality to OSHA within 8 hours","Report any hospitalization, amputation, or eye loss within 24 hours","Post OSHA's emergency number (1-800-321-OSHA) in the facility","Train supervisors on reporting obligations and time limits","Preserve the incident scene until OSHA authorizes clearance","Cooperate fully with OSHA investigators"],employeeRights:["Right to have serious injuries and fatalities reported to OSHA by their employer","Right to participate in OSHA investigations without retaliation","Right to contact OSHA directly if employer fails to report"],compliance:["Post OSHA's 24/7 reporting number (1-800-321-OSHA) in supervisor offices","Brief all supervisors on the 8-hour and 24-hour reporting rules","Create a laminated 'Serious Incident Response Card' for supervisors","Establish a chain of notification: supervisor → safety manager → executive","Preserve incident scenes until safety coordinator authorizes clearance","Document all reports made to OSHA with date, time, and OSHA case number","Practice the reporting process in annual emergency drills"],related:["1904.4","1904.7","1904.29"],penaltyDetail:{serious:"$16,550",willful:"$165,514",repeat:"$165,514",other:"$16,550"}},{id:"1904.7",citation:"29 CFR 1904.7",title:"General Recording Criteria — OSHA 300 Log",category:"Recordkeeping",categoryColor:"#6C3483",description:"Defines which work-related injuries and illnesses must be recorded on the OSHA 300 Log.",penalty:"$16,550",lastUpdated:"January 1, 2024",summary:["An injury or illness is recordable if it results in: death, days away from work, restricted duty, job transfer, medical treatment beyond first aid, loss of consciousness, or diagnosis by a healthcare professional.","First aid only cases (bandaging minor cuts, OTC medication, etc.) do NOT need to be recorded.","The OSHA 300 Log must be maintained current — entries must be made within 7 days of learning of the recordable case.","A separate OSHA 301 Incident Report must be completed for each recordable case within 7 days.","The OSHA 300-A Summary must be posted in a visible location from February 1 to April 30 every year.","Records must be maintained for 5 years following the end of the calendar year they cover.","Employers must provide OSHA 300 logs to current and former employees and their representatives upon request."],officialText:"§1904.7(a) Basic requirement. You must consider an injury or illness to meet the general recording criteria, and therefore to be recordable, if it results in any of the following: death, days away from work, restricted work or transfer to another job, medical treatment beyond first aid, or loss of consciousness. You must also consider a case to meet the general recording criteria if it involves a significant injury or illness diagnosed by a physician or other licensed health care professional, even if it does not result in death, days away from work, restricted work or job transfer, medical treatment beyond first aid, or loss of consciousness.",employerDuties:["Maintain OSHA 300 Log for all recordable injuries and illnesses","Complete OSHA 301 Incident Report within 7 days of each recordable case","Post OSHA 300-A Summary from February 1 to April 30 each year","Retain all OSHA records for 5 years","Provide records to employees, former employees, and authorized representatives","Train the person responsible for recordkeeping on all criteria"],employeeRights:["Right to access the OSHA 300 Log for their establishment","Right to receive a copy of their own OSHA 301 within 4 business hours of request","Right to have injuries and illnesses recorded accurately"],compliance:["Designate a primary and backup recordkeeping administrator","Set a calendar reminder for February 1 to post the 300-A Summary","Set a calendar reminder for April 30 to take down the 300-A","Review all first-aid cases weekly — determine if any are recordable","Maintain a 5-year archive of all OSHA recordkeeping forms","Provide OSHA 300 access binder to employees on request","Train HR and safety coordinator on recording criteria annually"],related:["1904.39","1904.4","1904.29","1904.40"],penaltyDetail:{serious:"$16,550",willful:"$165,514",repeat:"$165,514",other:"$16,550"}},{id:"1926.502",citation:"29 CFR 1926.502",title:"Fall Protection Systems Criteria and Practices — Construction",category:"Construction",categoryColor:"#1A5276",description:"Specifies the design, performance, and installation requirements for all fall protection systems used in construction.",penalty:"$16,550",lastUpdated:"January 17, 2017",summary:["Fall protection is required in construction whenever workers are exposed to falls of 6 feet or more to a lower level.","Guardrail systems: top rail at 42 inches (±3 inches), mid-rail at 21 inches, capable of withstanding 200 lbs of force.","Personal Fall Arrest Systems (PFAS): must stop a fall within 3.5 feet and limit arrest force to 1,800 lbs.","Safety nets must be installed within 30 feet below the working level and tested to hold a 400 lb drop bag.","Leading edge work, roofing, and unprotected floor openings are common construction fall hazards requiring controls.","Fall protection equipment must be inspected before each use and removed from service if damaged.","A fall protection plan may be used as an alternative when conventional fall protection is infeasible — requires documented engineering justification."],officialText:"§1926.502(b)(1) Guardrail systems. Top edge height of top rails, or equivalent guardrail system members, shall be 42 inches (1.1 m) plus or minus 3 inches (8 cm) above the walking/working level.\n\n§1926.502(d)(16) Personal fall arrest systems shall be inspected prior to each use for wear, damage, and other deterioration, and defective components shall be removed from service.\n\n§1926.502(d)(2) Self-retracting lifelines/lanyards which automatically limit free fall distance to 2 feet (.61 m) or less shall be capable of sustaining a minimum tensile load of 3,000 pounds (13.3 kN).",employerDuties:["Provide fall protection for all workers exposed to falls of 6 ft+ in construction","Ensure guardrail systems meet height and strength requirements","Provide PFAS that meet OSHA performance criteria","Inspect all fall protection equipment before each use","Ensure anchorage points can support 5,000 lbs per attached worker","Train workers on the fall protection systems they will use"],employeeRights:["Right to fall protection whenever exposed to falls of 6 feet or more","Right to inspected and certified fall protection equipment","Right to training on the fall protection systems required for their work"],compliance:["Conduct pre-task fall hazard assessments for all construction work","Install guardrails on all open edges, leading edges, and floor openings","Issue full-body harnesses — inspect each before use and document","Verify all anchor points with a qualified person before use","Train all construction workers on fall protection annually","Remove from service any fall arrest equipment that has arrested a fall","Document all fall protection decisions in the written fall protection plan"],related:["1926.503","1910.28","1910.29","1910.132"],penaltyDetail:{serious:"$16,550",willful:"$165,514",repeat:"$165,514",other:"$16,550"}},{id:"1910.120",citation:"29 CFR 1910.120",title:"HAZWOPER — Hazardous Waste Operations and Emergency Response",category:"Hazard Communication",categoryColor:"#E67E22",description:"Sets training, protective equipment, and emergency response requirements for hazardous waste operations and chemical emergency response.",penalty:"$16,550",lastUpdated:"March 22, 1990",summary:["HAZWOPER applies to workers involved in hazardous waste cleanup, emergency response to chemical releases, and TSD facility operations.","First Responder Awareness level training (minimum 8 hours) is required for any employee who may witness or discover a hazardous substance release.","First Responder Operations level (minimum 8 hours) covers employees who respond defensively to contain releases without direct contact.","Hazardous Materials Technician level (minimum 24 hours) applies to workers who stop or control releases.","Annual refresher training (8 hours) is required to maintain certification for all responders.","Medical surveillance is required for employees exposed to hazardous substances above permissible limits.","A site-specific Health and Safety Plan (HASP) must be developed before any hazardous waste operation begins."],officialText:"§1910.120(a)(1) Scope. This section covers the following operations, unless the employer can demonstrate that the operation does not involve employee exposure or the reasonable possibility for employee exposure to safety or health hazards.\n\n§1910.120(q)(6)(i) First responder awareness level. Individuals who are likely to witness or discover a hazardous substance release and who have been trained to initiate an emergency response sequence by notifying the proper authorities of the release. They shall receive sufficient training or have had sufficient experience to objectively demonstrate competency.",employerDuties:["Identify all employees who may respond to or discover chemical releases","Provide HAZWOPER training at the appropriate responder level","Develop a written Health and Safety Plan (HASP) for hazardous operations","Conduct annual 8-hour refresher training for all certified responders","Provide medical surveillance for exposed employees","Designate a site safety and health officer for hazardous operations"],employeeRights:["Right to HAZWOPER training before potential exposure to hazardous substances","Right to medical surveillance if exposed above permissible limits","Right to refuse to respond to a hazardous substance release without proper training and PPE"],compliance:["Identify which HAZWOPER level applies to each employee role","Schedule HAZWOPER training with a certified provider","Develop a site-specific HASP for any hazardous waste operation","Track all certifications and schedule annual 8-hour refreshers","Establish emergency response procedures and post emergency contacts","Provide appropriate Level A/B/C/D PPE for response scenarios","Conduct medical evaluations for all HAZWOPER-trained employees"],related:["1910.1200","1910.132","1910.134"],penaltyDetail:{serious:"$16,550",willful:"$165,514",repeat:"$165,514",other:"$16,550"}}];
+
+  // === STATE ===
+  let activeCategory = 'All';
+  let searchQuery = '';
+  let favorites = JSON.parse(localStorage.getItem('osha_favorites') || '[]');
+  let checklistState = JSON.parse(sessionStorage.getItem('osha_checklist') || '{}');
+
+  const categories = ['All','Walking & Working Surfaces','Personal Protective Equipment','Electrical Safety','Hazard Communication','Equipment & Machinery','Emergency Preparedness','Recordkeeping','Construction','Fire Safety'];
+
+  // === ICONS INIT ===
+  if (typeof lucide !== "undefined" && typeof lucide.createIcons === "function") { lucide.createIcons(); }
+
+  // === RENDER FUNCTIONS ===
+  function updateFavCount() {
+    document.getElementById('favCount').textContent = favorites.length;
+  }
+
+  function isFavorite(id) { return favorites.includes(id); }
+
+  function toggleFavorite(id, e) {
+    if (e) e.stopPropagation();
+    if (isFavorite(id)) {
+      favorites = favorites.filter(f => f !== id);
+    } else {
+      favorites.push(id);
+    }
+    localStorage.setItem('osha_favorites', JSON.stringify(favorites));
+    updateFavCount();
+    renderCards();
+    renderFavList();
+  }
+
+  function getFilteredRegs() {
+    let regs = regulations;
+    if (activeCategory !== 'All') {
+      regs = regs.filter(r => r.category === activeCategory);
+    }
+    if (searchQuery.trim()) {
+      const q = searchQuery.toLowerCase().trim();
+      regs = regs.filter(r =>
+        r.citation.toLowerCase().includes(q) ||
+        r.id.toLowerCase().includes(q) ||
+        r.title.toLowerCase().includes(q) ||
+        r.category.toLowerCase().includes(q) ||
+        r.description.toLowerCase().includes(q) ||
+        r.officialText.toLowerCase().includes(q) ||
+        r.summary.some(s => s.toLowerCase().includes(q))
+      );
+    }
+    return regs;
+  }
+
+  function getCategoryBadgeColor(cat) {
+    const reg = regulations.find(r => r.category === cat);
+    return reg ? reg.categoryColor : '#666';
+  }
+
+  function renderPills() {
+    const container = document.getElementById('categoryPills');
+    container.innerHTML = '';
+    categories.forEach(cat => {
+      const pill = document.createElement('button');
+      pill.className = 'category-pill' + (activeCategory === cat ? ' active' : '');
+      pill.textContent = cat;
+      pill.addEventListener('click', () => {
+        activeCategory = cat;
+        renderPills();
+        renderCards();
+      });
+      container.appendChild(pill);
+    });
+  }
+
+  function renderCards() {
+    const grid = document.getElementById('cardsGrid');
+    const noResults = document.getElementById('noResults');
+    const countEl = document.getElementById('resultsCount');
+    const filtered = getFilteredRegs();
+    countEl.textContent = `Showing ${filtered.length} of ${regulations.length} regulations`;
+    if (filtered.length === 0) {
+      grid.innerHTML = '';
+      noResults.classList.remove('hidden');
+      return;
+    }
+    noResults.classList.add('hidden');
+    grid.innerHTML = '';
+    filtered.forEach((reg, idx) => {
+      const card = document.createElement('div');
+      card.className = 'reg-card bg-white rounded-2xl p-5 relative fade-in-up';
+      card.style.animationDelay = (idx * 0.05) + 's';
+      card.style.borderLeft = `4px solid ${reg.categoryColor}`;
+      const fav = isFavorite(reg.id);
+      card.innerHTML = `
+        <button class="bookmark-btn absolute top-4 right-4 p-1" data-fav-id="${reg.id}" title="${fav ? 'Remove from favorites' : 'Add to favorites'}">
+          <i data-lucide="${fav ? 'star' : 'star'}" class="w-5 h-5" style="color:${fav ? '#F5A623' : '#ccc'};${fav ? 'fill:#F5A623;' : ''}"></i>
+        </button>
+        <p class="text-lg font-bold mb-1" style="color:var(--gold);">${reg.id}</p>
+        <h3 class="font-bold text-sm mb-2 pr-8" style="color:var(--navy);">${reg.title}</h3>
+        <span class="inline-block px-2.5 py-0.5 rounded-full text-xs font-semibold text-white mb-2" style="background:${reg.categoryColor};">${reg.category}</span>
+        <p class="text-xs text-gray-600 leading-relaxed mb-3">${reg.description}</p>
+        <div class="flex items-center justify-between mt-auto">
+          <span class="text-xs font-semibold px-2 py-1 rounded-lg" style="background:#fff8ed;color:#b8790f;">⚠️ Up to ${reg.penalty}/violation</span>
+          <span class="text-xs text-gray-400">Updated: ${reg.lastUpdated}</span>
+        </div>
+      `;
+      card.addEventListener('click', (e) => {
+        if (e.target.closest('.bookmark-btn')) return;
+        openDetail(reg.id);
+      });
+      grid.appendChild(card);
+    });
+    // Re-init icons and attach bookmark handlers
+    if (typeof lucide !== "undefined" && typeof lucide.createIcons === "function") { lucide.createIcons(); }
+    document.querySelectorAll('.bookmark-btn[data-fav-id]').forEach(btn => {
+      btn.addEventListener('click', (e) => {
+        toggleFavorite(btn.dataset.favId, e);
+      });
+    });
+  }
+
+  // === DETAIL PANEL ===
+  function openDetail(regId) {
+    const reg = regulations.find(r => r.id === regId);
+    if (!reg) return;
+    const container = document.getElementById('detailContainer');
+    const isMobile = window.innerWidth < 768;
+    container.innerHTML = `
+      <div class="detail-overlay no-print" id="detailOverlay"></div>
+      <div class="detail-panel ${isMobile ? 'slide-in-up' : 'slide-in-right'}" id="detailPanel">
+        <div class="sticky top-0 z-10 border-b" style="background:var(--navy);border-color:rgba(255,255,255,0.1);">
+          <div class="p-4 md:p-5">
+            <div class="flex items-start justify-between gap-3">
+              <div class="min-w-0">
+                <p class="text-lg font-bold" style="color:var(--gold);">${reg.citation}</p>
+                <h2 class="text-base font-bold text-white mt-0.5">${reg.title}</h2>
+                <span class="inline-block px-2.5 py-0.5 rounded-full text-xs font-semibold text-white mt-2" style="background:${reg.categoryColor};">${reg.category}</span>
+              </div>
+              <div class="flex items-center gap-2 flex-shrink-0">
+                <button class="detail-action-btn p-2 rounded-lg hover:bg-white/10" id="copyCitationBtn" title="Copy Citation">
+                  <i data-lucide="clipboard" class="w-4 h-4 text-white"></i>
+                </button>
+                <button class="detail-action-btn p-2 rounded-lg hover:bg-white/10" id="printDetailBtn" title="Print">
+                  <i data-lucide="printer" class="w-4 h-4 text-white"></i>
+                </button>
+                <button class="p-2 rounded-lg hover:bg-white/10" id="closeDetailBtn" title="Close">
+                  <i data-lucide="x" class="w-5 h-5 text-white"></i>
+                </button>
+              </div>
+            </div>
+            <!-- TABS -->
+            <div class="flex gap-0 mt-4 overflow-x-auto -mb-px" id="detailTabs">
+              <button class="tab-btn active" data-tab="summary" style="color:#fff;">Summary</button>
+              <button class="tab-btn" data-tab="fulltext" style="color:rgba(255,255,255,0.6);">Full Text</button>
+              <button class="tab-btn" data-tab="employer" style="color:rgba(255,255,255,0.6);">Employer Duties</button>
+              <button class="tab-btn" data-tab="employee" style="color:rgba(255,255,255,0.6);">Employee Rights</button>
+              <button class="tab-btn" data-tab="checklist" style="color:rgba(255,255,255,0.6);">Compliance Checklist</button>
+            </div>
+          </div>
+        </div>
+        <div class="p-4 md:p-5 space-y-5" id="detailContent">
+          <!-- Tab content rendered here -->
+        </div>
+      </div>
+    `;
+    renderDetailTab(reg, 'summary');
+    if (typeof lucide !== "undefined" && typeof lucide.createIcons === "function") { lucide.createIcons(); }
+    // Event listeners
+    document.getElementById('detailOverlay').addEventListener('click', closeDetail);
+    document.getElementById('closeDetailBtn').addEventListener('click', closeDetail);
+    document.getElementById('copyCitationBtn').addEventListener('click', () => {
+      navigator.clipboard.writeText(reg.citation + ' — ' + reg.title).then(() => {
+        const btn = document.getElementById('copyCitationBtn');
+        const tip = document.createElement('span');
+        tip.className = 'tooltip-copied';
+        tip.textContent = '✅ Copied!';
+        btn.style.position = 'relative';
+        btn.appendChild(tip);
+        setTimeout(() => tip.remove(), 1500);
+      });
+    });
+    document.getElementById('printDetailBtn').addEventListener('click', () => window.print());
+    document.querySelectorAll('#detailTabs .tab-btn').forEach(tab => {
+      tab.addEventListener('click', () => {
+        document.querySelectorAll('#detailTabs .tab-btn').forEach(t => { t.classList.remove('active'); t.style.color = 'rgba(255,255,255,0.6)'; });
+        tab.classList.add('active');
+        tab.style.color = '#fff';
+        renderDetailTab(reg, tab.dataset.tab);
+      });
+    });
+    document.body.style.overflow = 'hidden';
+  }
+
+  function renderDetailTab(reg, tab) {
+    const content = document.getElementById('detailContent');
+    let html = '';
+    switch (tab) {
+      case 'summary':
+        html = `<div class="space-y-2.5">${reg.summary.map(s => `<div class="flex gap-3 items-start"><span class="mt-1 flex-shrink-0 w-2 h-2 rounded-full" style="background:var(--gold);"></span><p class="text-sm text-gray-700 leading-relaxed">${s}</p></div>`).join('')}</div>`;
+        break;
+      case 'fulltext':
+        html = `<div class="bg-gray-50 rounded-xl p-4 max-h-96 overflow-y-auto"><pre class="text-xs text-gray-700 whitespace-pre-wrap font-mono leading-relaxed">${reg.officialText}</pre></div>`;
+        break;
+      case 'employer':
+        html = `<div class="space-y-2">${reg.employerDuties.map(d => `<div class="flex gap-3 items-start"><i data-lucide="check-circle-2" class="w-4 h-4 mt-0.5 flex-shrink-0" style="color:#117A65;"></i><p class="text-sm text-gray-700">${d}</p></div>`).join('')}</div>`;
+        break;
+      case 'employee':
+        html = `<div class="space-y-2">${reg.employeeRights.map(r => `<div class="flex gap-3 items-start"><i data-lucide="shield-check" class="w-4 h-4 mt-0.5 flex-shrink-0" style="color:var(--navy);"></i><p class="text-sm text-gray-700">${r}</p></div>`).join('')}</div>`;
+        break;
+      case 'checklist':
+        const saved = checklistState[reg.id] || {};
+        html = `<div class="space-y-2">${reg.compliance.map((c, i) => {
+          const checked = saved[i] ? 'checked' : '';
+          return `<label class="checklist-item flex gap-3 items-start cursor-pointer p-2 rounded-lg hover:bg-gray-50">
+            <input type="checkbox" ${checked} data-reg="${reg.id}" data-idx="${i}" class="mt-0.5 flex-shrink-0" />
+            <span class="text-sm text-gray-700">${c}</span>
+          </label>`;
+        }).join('')}</div>`;
+        break;
+    }
+    // Penalty info
+    html += `<div class="penalty-box rounded-xl p-4 mt-4">
+      <h4 class="font-bold text-sm mb-2" style="color:var(--navy);">⚠️ Penalty Information</h4>
+      <div class="grid grid-cols-2 md:grid-cols-4 gap-3">
+        <div><p class="text-xs text-gray-500">Serious</p><p class="text-sm font-bold" style="color:#b8790f;">${reg.penaltyDetail.serious}</p></div>
+        <div><p class="text-xs text-gray-500">Willful</p><p class="text-sm font-bold text-red-600">${reg.penaltyDetail.willful}</p></div>
+        <div><p class="text-xs text-gray-500">Repeat</p><p class="text-sm font-bold text-red-600">${reg.penaltyDetail.repeat}</p></div>
+        <div><p class="text-xs text-gray-500">Other</p><p class="text-sm font-bold" style="color:#666;">${reg.penaltyDetail.other}</p></div>
+      </div>
+    </div>`;
+    // Related regs
+    if (reg.related && reg.related.length > 0) {
+      html += `<div class="mt-4"><h4 class="font-bold text-sm mb-2" style="color:var(--navy);">Related Regulations</h4><div class="flex flex-wrap gap-2">
+        ${reg.related.map(r => {
+          const found = regulations.find(x => x.id === r);
+          return `<button class="related-chip px-3 py-1.5 rounded-full text-xs font-semibold border-2 transition-colors" style="border-color:var(--navy);color:var(--navy);" data-related-id="${r}" title="${found ? found.title : r}">${r}</button>`;
+        }).join('')}
+      </div></div>`;
+    }
+    // Footer
+    html += `<div class="mt-4 pt-3 border-t text-xs text-gray-400" style="border-color:#eee;">Regulation Last Updated: ${reg.lastUpdated} · Source: eCFR / Federal Register</div>`;
+    content.innerHTML = html;
+    if (typeof lucide !== "undefined" && typeof lucide.createIcons === "function") { lucide.createIcons(); }
+    // Checklist listeners
+    content.querySelectorAll('.checklist-item input[type="checkbox"]').forEach(cb => {
+      cb.addEventListener('change', () => {
+        const rId = cb.dataset.reg;
+        const idx = cb.dataset.idx;
+        if (!checklistState[rId]) checklistState[rId] = {};
+        checklistState[rId][idx] = cb.checked;
+        sessionStorage.setItem('osha_checklist', JSON.stringify(checklistState));
+      });
+    });
+    // Related chip listeners
+    content.querySelectorAll('.related-chip').forEach(chip => {
+      chip.addEventListener('click', () => {
+        const rid = chip.dataset.relatedId;
+        const found = regulations.find(r => r.id === rid);
+        if (found) {
+          closeDetail();
+          setTimeout(() => openDetail(found.id), 200);
+        }
+      });
+    });
+  }
+
+  function closeDetail() {
+    document.getElementById('detailContainer').innerHTML = '';
+    document.body.style.overflow = '';
+  }
+
+  // === FAVORITES PANEL ===
+  function renderFavList() {
+    const list = document.getElementById('favList');
+    if (favorites.length === 0) {
+      list.innerHTML = '<div class="text-center py-8"><i data-lucide="star-off" class="w-12 h-12 mx-auto mb-3 text-gray-300"></i><p class="text-gray-400 text-sm">No favorites saved yet.<br>Tap the star on any regulation card to save it.</p></div>';
+      if (typeof lucide !== "undefined" && typeof lucide.createIcons === "function") { lucide.createIcons(); }
+      return;
+    }
+    list.innerHTML = favorites.map(fId => {
+      const reg = regulations.find(r => r.id === fId);
+      if (!reg) return '';
+      return `<div class="bg-gray-50 rounded-xl p-3 cursor-pointer hover:bg-gray-100 transition-colors fav-item" data-fav-open="${reg.id}">
+        <div class="flex items-center justify-between">
+          <div>
+            <p class="text-sm font-bold" style="color:var(--gold);">${reg.id}</p>
+            <p class="text-xs font-semibold" style="color:var(--navy);">${reg.title}</p>
+          </div>
+          <button class="fav-remove p-1" data-fav-remove="${reg.id}" title="Remove"><i data-lucide="x" class="w-4 h-4 text-gray-400"></i></button>
+        </div>
+      </div>`;
+    }).join('');
+    if (typeof lucide !== "undefined" && typeof lucide.createIcons === "function") { lucide.createIcons(); }
+    list.querySelectorAll('.fav-item').forEach(item => {
+      item.addEventListener('click', (e) => {
+        if (e.target.closest('.fav-remove')) return;
+        closeFavPanel();
+        setTimeout(() => openDetail(item.dataset.favOpen), 200);
+      });
+    });
+    list.querySelectorAll('.fav-remove').forEach(btn => {
+      btn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        toggleFavorite(btn.dataset.favRemove);
+      });
+    });
+  }
+
+  function openFavPanel() {
+    document.getElementById('favOverlay').classList.remove('hidden');
+    document.getElementById('favPanel').classList.add('open');
+    renderFavList();
+  }
+
+  function closeFavPanel() {
+    document.getElementById('favOverlay').classList.add('hidden');
+    document.getElementById('favPanel').classList.remove('open');
+  }
+
+  // === QUIZ ===
+  let quizRegs = [];
+  let quizIndex = 0;
+  let quizScore = 0;
+
+  function startQuiz() {
+    const shuffled = [...regulations].sort(() => Math.random() - 0.5);
+    quizRegs = shuffled.slice(0, 5);
+    quizIndex = 0;
+    quizScore = 0;
+    document.getElementById('quizOverlay').classList.remove('hidden');
+    document.body.style.overflow = 'hidden';
+    renderQuizQuestion();
+  }
+
+  function renderQuizQuestion() {
+    const modal = document.getElementById('quizModal');
+    const reg = quizRegs[quizIndex];
+    const isIdentifyCFR = quizIndex % 2 === 0;
+    // Generate 3 wrong answers
+    const others = regulations.filter(r => r.id !== reg.id).sort(() => Math.random() - 0.5).slice(0, 3);
+    let question, choices;
+    if (isIdentifyCFR) {
+      question = `What is the CFR number for:<br><strong>"${reg.title}"</strong>`;
+      choices = [reg.citation, ...others.map(o => o.citation)].sort(() => Math.random() - 0.5);
+    } else {
+      question = `What does <strong>${reg.citation}</strong> cover?`;
+      choices = [reg.title, ...others.map(o => o.title)].sort(() => Math.random() - 0.5);
+    }
+    const correctAnswer = isIdentifyCFR ? reg.citation : reg.title;
+    modal.innerHTML = `
+      <div class="p-5 md:p-6">
+        <div class="flex items-center justify-between mb-4">
+          <span class="text-xs font-bold px-3 py-1 rounded-full" style="background:var(--navy);color:var(--gold);">Question ${quizIndex + 1} of 5</span>
+          <span class="text-xs font-semibold text-gray-500">Score: ${quizScore}/${quizIndex}</span>
+        </div>
+        <div class="mb-5">
+          <p class="text-sm text-gray-700 leading-relaxed">${question}</p>
+        </div>
+        <div class="space-y-2" id="quizChoices">
+          ${choices.map((c, i) => `<button class="quiz-choice w-full text-left px-4 py-3 rounded-xl border-2 text-sm font-medium transition-all hover:border-amber-400" style="border-color:#e5e7eb;" data-answer="${c}" data-correct="${correctAnswer}">${c}</button>`).join('')}
+        </div>
+      </div>
+    `;
+    modal.querySelectorAll('.quiz-choice').forEach(btn => {
+      btn.addEventListener('click', () => handleQuizAnswer(btn));
+    });
+  }
+
+  function handleQuizAnswer(btn) {
+    const answer = btn.dataset.answer;
+    const correct = btn.dataset.correct;
+    const isCorrect = answer === correct;
+    if (isCorrect) quizScore++;
+    // Highlight answers
+    document.querySelectorAll('.quiz-choice').forEach(b => {
+      b.style.pointerEvents = 'none';
+      if (b.dataset.answer === correct) {
+        b.style.borderColor = '#117A65';
+        b.style.background = '#e8f8f2';
+        b.style.color = '#117A65';
+      } else if (b === btn && !isCorrect) {
+        b.style.borderColor = '#C0392B';
+        b.style.background = '#fdecea';
+        b.style.color = '#C0392B';
+      }
+    });
+    setTimeout(() => {
+      quizIndex++;
+      if (quizIndex < 5) {
+        renderQuizQuestion();
+      } else {
+        renderQuizResult();
+      }
+    }, 1200);
+  }
+
+  function renderQuizResult() {
+    const modal = document.getElementById('quizModal');
+    const pct = Math.round((quizScore / 5) * 100);
+    let message, emoji;
+    if (pct === 100) { message = "Perfect score! You're an OSHA expert! 🏆"; emoji = "🎉"; }
+    else if (pct >= 80) { message = "Excellent work! You really know your regulations!"; emoji = "💪"; }
+    else if (pct >= 60) { message = "Good job! Keep studying and you'll master these."; emoji = "📚"; }
+    else { message = "Keep learning — these regulations protect lives!"; emoji = "🔧"; }
+    modal.innerHTML = `
+      <div class="p-6 text-center">
+        <p class="text-5xl mb-4">${emoji}</p>
+        <h3 class="text-2xl font-bold mb-2" style="color:var(--navy);">Quiz Complete!</h3>
+        <p class="text-4xl font-bold mb-2" style="color:var(--gold);">${quizScore}/5</p>
+        <p class="text-sm text-gray-600 mb-6">${message}</p>
+        <div class="flex gap-3 justify-center">
+          <button id="quizRetry" class="px-5 py-2.5 rounded-xl font-semibold text-sm text-white" style="background:var(--navy);">Try Again</button>
+          <button id="quizClose" class="px-5 py-2.5 rounded-xl font-semibold text-sm border-2" style="border-color:var(--navy);color:var(--navy);">Close</button>
+        </div>
+      </div>
+    `;
+    document.getElementById('quizRetry').addEventListener('click', startQuiz);
+    document.getElementById('quizClose').addEventListener('click', closeQuiz);
+  }
+
+  function closeQuiz() {
+    document.getElementById('quizOverlay').classList.add('hidden');
+    document.body.style.overflow = '';
+  }
+
+  // === INIT ===
+  function init() {
+    renderPills();
+    renderCards();
+    updateFavCount();
+
+    // Search
+    document.getElementById('searchInput').addEventListener('input', (e) => {
+      searchQuery = e.target.value;
+      renderCards();
+    });
+
+    // Header buttons
+    document.getElementById('favHeaderBtn').addEventListener('click', openFavPanel);
+    document.getElementById('closeFavPanel').addEventListener('click', closeFavPanel);
+    document.getElementById('favOverlay').addEventListener('click', closeFavPanel);
+    document.getElementById('clearFavsBtn').addEventListener('click', () => {
+      favorites = [];
+      localStorage.setItem('osha_favorites', JSON.stringify(favorites));
+      updateFavCount();
+      renderCards();
+      renderFavList();
+    });
+    document.getElementById('printBtn').addEventListener('click', () => window.print());
+
+    // Quiz
+    document.getElementById('quizBtn').addEventListener('click', startQuiz);
+    document.getElementById('quizOverlay').addEventListener('click', (e) => {
+      if (e.target === document.getElementById('quizOverlay')) closeQuiz();
+    });
+
+    // Keyboard: Escape to close panels
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') {
+        closeDetail();
+        closeFavPanel();
+        closeQuiz();
+      }
+    });
+  }
+
+  init();
+  </script>
+</body>
+</html>
